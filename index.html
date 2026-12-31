@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>?</title>
+<style>
+  body { margin:0; background:#000; overflow:hidden; height:100vh; display:grid; place-items:center }
+  canvas { position:fixed; inset:0 }
+  button { z-index:1; font-size:24px; padding:8px 16px }
+</style>
+<canvas></canvas><button>¡FARQUAAD!</button>
+<audio src="musica.mp3" loop></audio>
+<script>
+const N = 16, FPS = 8, img = new Image(); img.src = 'sprite.png';
+const cv = document.querySelector('canvas'), cx = cv.getContext('2d');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const resize = () => { cv.width = innerWidth; cv.height = innerHeight };
+addEventListener('resize', resize); resize();
+
+function crear() {
+  const h = rnd(.25, .8) * cv.height, w = h * (img.width / N) / img.height;
+  const dir = Math.random() < .5 ? 1 : -1;
+  return { w, h, x: dir > 0 ? -w : cv.width, y: rnd(0, cv.height - h),
+           v: dir * rnd(200, 600), a: rnd(.4, 1), f: rnd(0, N) };
+}
+let gente = [], antes;
+function loop(t) {
+  const dt = Math.min((t - (antes ?? t)) / 1000, .1); antes = t;
+  if (gente.length < 25 && Math.random() < .15) gente.push(crear());
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const fw = img.width / N;
+  for (const p of gente) {
+    p.x += p.v * dt; p.f = (p.f + FPS * dt) % N;
+    cx.globalAlpha = p.a;
+    cx.drawImage(img, Math.floor(p.f) * fw, 0, fw, img.height, p.x, p.y, p.w, p.h);
+  }
+  gente = gente.filter(p => p.x > -p.w - 1 && p.x < cv.width + 1);
+  requestAnimationFrame(loop);
+}
+document.querySelector('button').onclick = async e => {
+  e.target.remove(); await img.decode();
+  document.querySelector('audio').play();
+  document.title = '¡FARQUAAD 🗣️🗣️!'; requestAnimationFrame(loop);
+};
+</script>
